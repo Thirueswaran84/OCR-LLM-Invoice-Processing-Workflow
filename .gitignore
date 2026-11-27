@@ -1,0 +1,74 @@
+﻿# ==========================================
+# Environment variables and secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.template
+
+# ==========================================
+# Python virtual environments
+# ==========================================
+backend/.venv/
+.venv/
+venv/
+env/
+
+# ==========================================
+# Python cache and testing
+# ==========================================
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ==========================================
+# Backend local data and invoice files
+# ==========================================
+backend/data/
+backend/phase2_test_data/
+backend/phase3_test_data/
+backend/phase5_api_regression_data/
+backend/phase5_error_test_data/
+
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.sqlite-journal
+*.wal
+*.shm
+
+# ==========================================
+# Frontend dependencies and build
+# ==========================================
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/tsconfig.tsbuildinfo
+
+# ==========================================
+# Build and temporary files
+# ==========================================
+dist/
+build/
+tmp/
+temp/
+*.log
+
+# ==========================================
+# Operating system and IDE files
+# ==========================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local phase backups
+backend/app/*.phase2-backup
