@@ -3,81 +3,154 @@
 A local-first invoice automation application: upload → preprocess → OCR → LLM extraction → validation → human review → mock finance submission → persistent history.
 
 ## Stack
-- Backend: Python 3.12, FastAPI, SQLAlchemy, SQLite, Pydantic, PyMuPDF, OpenCV, Pillow, Tesseract, optional PaddleOCR, OpenRouter
-- Frontend: React, TypeScript, Vite, Tailwind CSS, React Router
-- Tests: Pytest, HTTPX; frontend build/test scripts
-- Packaging: Docker Compose
 
-## Important status
-This ZIP is a runnable development baseline, not a claim that every environment-specific integration has already been verified on your laptop. OCR and LLM integrations are optional/configurable. First install dependencies and run the local/offline workflow, then we will test each integration in phases. Real finance/ERP integration is intentionally mocked.
+- **Backend:** Python 3.12, FastAPI, SQLAlchemy, SQLite, Pydantic
+- **OCR:** PyMuPDF, Tesseract OCR, OpenCV, Pillow
+- **LLM:** Groq API (`openai/gpt-oss-20b`)
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, React Router
+- **Testing:** Pytest, HTTPX, frontend build/test scripts
+- **Packaging:** Docker Compose
+
+## Important Status
+
+This project contains the current development implementation of the invoice-processing workflow.
+
+- Groq is the configured LLM provider.
+- PyMuPDF and Tesseract OCR are used for document text extraction.
+- OpenCV and Pillow support image preprocessing.
+- Real finance/ERP integration is intentionally mocked.
+
+Environment-specific integrations should be verified by running the application and its tests. Do not consider deployment or real finance integration complete until their dedicated implementation and tests are finished.
 
 ## Prerequisites
+
 - Python 3.12.10
 - Node.js LTS (check `node --version` and `npm --version`)
 - Git
-- Tesseract OCR (already installed by project owner)
+- Tesseract OCR (already installed by the project owner)
+- Groq API key
 - Docker Desktop is optional until the Docker phase.
-- OpenRouter API key is optional; only use model IDs ending in `:free`.
 
-## Quick start (Windows PowerShell)
-1. Extract this ZIP into `C:\TYN_Projects\OCR + LLM-Based-Invoice-Processing-Workflow`.
-2. Open that folder in VS Code.
-3. Backend:
-   ```powershell
-   cd backend
-   py -3.12 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   Copy-Item .env.example .env
-   # Set TESSERACT_CMD if tesseract is not on PATH.
-   uvicorn app.main:app --reload
-   ```
-4. Frontend (new terminal):
-   ```powershell
-   cd frontend
-   npm install
-   npm run dev
-   ```
-5. Open http://localhost:5173. Swagger: http://127.0.0.1:8000/docs.
+## Quick Start (Windows PowerShell)
 
-## OpenRouter (optional)
-Set `OPENROUTER_API_KEY` in `backend/.env`. Default model IDs are free variants:
-- `inclusionai/ling-3.2-flash:free`
-- `google/gemma-4-26b-a4b-it:free`
+Project directory:
 
-The code only accepts `:free` model IDs in its configured fallback list. Free endpoints are rate-limited and may become unavailable. A key does not make every model permanently available.
+`C:\TYN_Projects\OCR-LLM-Invoice-Processing-Workflow`
 
-## OCR behavior
-- PDFs are rendered page-by-page using PyMuPDF; text-native PDFs are first read directly.
-- Tesseract is primary.
-- PaddleOCR is optional and can be enabled after installing PaddlePaddle + PaddleOCR. If unavailable, the application records the fallback limitation instead of crashing.
-- This baseline stores raw OCR text and structured results for review.
+### 1. Backend Setup
 
-## Data and privacy
-Uploads and SQLite data remain local by default under `backend/data/`. Do not upload real confidential invoices to a hosted LLM without organizational approval. Only OCR text is sent to OpenRouter when configured. Use synthetic invoices during development.
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
 
-## API overview
+Configure your Groq API key in `backend/.env`, using the exact environment-variable name specified in `backend/.env.example`.
+
+If Tesseract is not available on PATH, configure `TESSERACT_CMD` according to the project configuration.
+
+Start the backend:
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+Backend Swagger documentation:
+
+http://127.0.0.1:8000/docs
+
+### 2. Frontend Setup
+
+Open a new terminal in VS Code:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open the application:
+
+http://localhost:5173
+
+## Groq LLM Configuration
+
+The application uses **Groq** for LLM-based invoice data extraction.
+
+- **Provider:** Groq
+- **Model:** `openai/gpt-oss-20b`
+- **Authentication:** Groq API key
+- **Configuration:** `backend/.env`
+
+Configure your Groq API key using the environment-variable name specified in `backend/.env.example`.
+
+Keep your API credentials private.
+
+**Never commit or upload your actual `.env` file or expose your API key.**
+
+Model availability, rate limits, and API behavior depend on the Groq service and account configuration.
+
+## OCR Behavior
+
+The current OCR implementation uses:
+
+- **PyMuPDF:** Processes PDF documents, renders PDF pages when required, and extracts text directly from text-based PDFs.
+- **Tesseract OCR:** Recognizes text from scanned or image-based invoices.
+- **OpenCV:** Supports image preprocessing.
+- **Pillow:** Supports image handling and processing.
+
+## Data and Privacy
+
+- Uploaded invoice files and SQLite data remain local by default under `backend/data/`.
+- Local databases and invoice uploads are excluded from GitHub through `.gitignore`.
+- Python virtual environments, frontend dependencies, and generated build files are also excluded from GitHub.
+- Invoice/OCR text required for LLM extraction is sent to Groq when the integration is enabled.
+- Do not upload real confidential invoices to an external LLM without appropriate organizational approval.
+- Use synthetic or redacted invoices during development and testing.
+- Keep `backend/.env` private. Only the placeholder template `backend/.env.example` belongs in source control.
+
+## API Overview
+
 - `GET /api/health`
-- `POST /api/invoices` (multipart upload; runs pipeline)
-- `GET /api/invoices`
-- `GET /api/invoices/{invoice_id}`
-- `PATCH /api/invoices/{invoice_id}` (edit extracted fields)
-- `POST /api/invoices/{invoice_id}/validate`
-- `POST /api/invoices/{invoice_id}/submit`
-- `GET /api/analytics/summary`
+- `POST /api/invoices` — Multipart invoice upload and processing.
+- `GET /api/invoices` — Retrieve invoice records.
+- `GET /api/invoices/{invoice_id}` — Retrieve an individual invoice.
+- `PATCH /api/invoices/{invoice_id}` — Edit extracted invoice fields.
+- `POST /api/invoices/{invoice_id}/validate` — Validate invoice data.
+- `POST /api/invoices/{invoice_id}/submit` — Execute the mock finance-submission workflow.
+- `GET /api/analytics/summary` — Retrieve invoice analytics.
 
-## Initial validation
-Backend tests:
+For the complete API specification, start the backend and visit:
+
+http://127.0.0.1:8000/docs
+
+## Initial Validation
+
+### Backend Tests
+
 ```powershell
 cd backend
 pytest -q
 ```
-Frontend production build:
+
+### Frontend Production Build
+
 ```powershell
 cd frontend
 npm run build
 ```
 
-## Planned delivery phases
-See `docs/BUILD_AND_TEST_PHASES.md`. Do not treat deployment or finance integration as complete until its dedicated tests pass.
+Run the tests and production build in your environment after making changes.
+
+## Planned Delivery Phases
+
+See `docs/BUILD_AND_TEST_PHASES.md`.
+
+Do not treat deployment or finance/ERP integration as complete until its dedicated implementation and tests pass.
+
+## GitHub Repository
+
+https://github.com/Thirueswaran84/OCR-LLM-Invoice-Processing-Workflow
