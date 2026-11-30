@@ -5,7 +5,7 @@
     "backend": {
       "root": "backend",
       "framework": "fastapi",
-      "entrypoint": "index.py"
+      "entrypoint": "index:app"
     },
     "frontend": {
       "root": "frontend",
